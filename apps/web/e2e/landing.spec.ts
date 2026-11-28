@@ -41,7 +41,7 @@ test("the split line sits under the headline words, clear of the title and the c
 
 test("the hero ticket opens the same trade in the app", async ({ page }) => {
   await (await openPopover(page, "Trade direction")).getByRole("radio", { name: /^Down/ }).click();
-  await (await openPopover(page, "Trade amount")).getByRole("radio", { name: "$100", exact: true }).click();
+  await (await openPopover(page, "Trade amount")).getByLabel("Amount in dollars").fill("100");
   await (await openPopover(page, "Price to beat")).getByRole("radio", { checked: false }).first().click();
   const strike = await money(page.getByRole("button", { name: "Price to beat", exact: true }));
   await hero(page).getByRole("link", { name: "Try BTC Down for $100" }).click();
@@ -52,13 +52,12 @@ test("the hero ticket opens the same trade in the app", async ({ page }) => {
   await expect.poll(() => money(page.getByRole("button", { name: "Price to beat", exact: true }))).toBe(strike);
   await page.getByRole("button", { name: "Pro", exact: true }).click();
   await expect(page.getByRole("radiogroup", { name: "Direction" }).getByRole("radio", { name: /^Down/ })).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("radio", { name: "$100", exact: true })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByLabel("Amount in dollars")).toHaveValue("100");
   await expect(handleOf(page)).toHaveAttribute("aria-valuenow", String(strike));
 });
 
 test("an invalid amount in the hero ticket disables its button instead of dropping the trade", async ({ page }) => {
-  await (await openPopover(page, "Trade amount")).getByRole("radio", { name: "Other" }).click();
-  await page.getByLabel("Amount in dollars").fill("0.5");
+  await (await openPopover(page, "Trade amount")).getByLabel("Amount in dollars").fill("0.5");
   await expect(hero(page).getByRole("button", { name: "Enter a valid amount" })).toBeDisabled();
   await expect(page.locator('a[href*="series="]')).toHaveCount(0);
 });

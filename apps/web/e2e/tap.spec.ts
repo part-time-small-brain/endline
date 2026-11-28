@@ -41,7 +41,7 @@ test("Tap persists across reload and puts every Up cell above the spot line and 
 
 test("a tap asks for a wallet first, then confirms exactly that cell at the chosen stake", async ({ page }) => {
   await openTap(page);
-  await page.getByRole("radio", { name: "$10", exact: true }).click();
+  await page.getByLabel("Amount in dollars").fill("10");
   await expect(page.getByText("Each tap gets a firm quote for up to $10. Long shots cost less, since one trade's payout is capped. You confirm it before anything is bought.")).toBeVisible();
   const cell = cells(page).filter({ hasNotText: "—" }).nth(5);
   const label = (await cell.getAttribute("aria-label")) ?? "";
@@ -90,7 +90,7 @@ test("Tap fits phones down to 320 px without sideways scrolling", async ({ page,
 test("a bought cell rides into its column's final round, read-only, with the average so far", async ({ page }) => {
   await openTap(page);
   await connect(page);
-  await page.getByRole("radio", { name: "$10", exact: true }).click();
+  await page.getByLabel("Amount in dollars").fill("10");
   const first = (await grid(page).getByRole("columnheader").filter({ hasNotText: /final round|price to beat/i }).first().innerText()).split("\n")[0]!;
   const cell = cells(page).filter({ hasText: /^[1-9]\.\d×$/ }).and(page.getByRole("button", { name: new RegExp(` · ${first} `, "i") })).first();
   const label = (await cell.getAttribute("aria-label")) ?? "";

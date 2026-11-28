@@ -10,12 +10,12 @@ test.beforeEach(async ({ page }) => {
 const maxLoss = (page: Page) => term(page, "Max loss");
 const near = async (balance: Locator, expected: number) => expect.poll(async () => Math.abs((await money(balance)) - expected)).toBeLessThanOrEqual(1);
 
-test("an invalid Other amount never trades the previous amount", async ({ page }) => {
+test("an invalid amount never trades the previous amount", async ({ page }) => {
   await connectDemo(page);
-  await page.getByRole("radio", { name: "Other" }).click();
   const input = page.getByLabel("Amount in dollars");
   const buy = page.getByRole("button", { name: /^(Buy Up|Enter a valid amount)/ });
-  await expect(input).toHaveValue("");
+  await expect(input).toHaveValue("25");
+  await input.fill("");
   await expect(buy).toBeDisabled();
   await expect(buy).toHaveText("Enter a valid amount");
   await expect(input).toHaveAttribute("aria-invalid", "true");
@@ -282,7 +282,11 @@ test("stepper and presets move the price to beat within the listed strikes", asy
 
 test("320px Pro choices show full direction, price and amount labels", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  for (const name of ["Direction", "Suggested prices to beat", "You pay"]) {
+  const amount = page.getByLabel("Amount in dollars").locator("xpath=ancestor::label");
+  await amount.scrollIntoViewIfNeeded();
+  await expect(amount.getByRole("button", { name: /^Max / })).toBeInViewport({ ratio: 1 });
+  expect(await amount.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+  for (const name of ["Direction", "Suggested prices to beat"]) {
     const group = page.getByRole("radiogroup", { name, exact: true });
     await group.scrollIntoViewIfNeeded();
     for (const button of await group.getByRole("radio").all()) {
@@ -295,7 +299,7 @@ test("320px Pro choices show full direction, price and amount labels", async ({ 
 test("ticket has no dead gap and no scrollbar", async ({ page }) => {
   test.skip(test.info().project.use.isMobile === true, "desktop layout");
   const gap = async () => {
-    const chips = await page.getByRole("radiogroup", { name: "You pay" }).boundingBox();
+    const chips = await page.getByLabel("Amount in dollars").locator("xpath=ancestor::label").boundingBox();
     const summary = await maxLoss(page).locator("xpath=ancestor::dl").boundingBox();
     return (summary?.y ?? 0) - ((chips?.y ?? 0) + (chips?.height ?? 0));
   };
@@ -343,8 +347,7 @@ test("ticket shows the cap two steps past the line on the winning side, paying m
 
 test("utility classes win over base styles", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Ends" })).toHaveCSS("font-family", /^"Geist Mono/);
-  await page.getByRole("radio", { name: "Other" }).click();
-  await expect(page.getByLabel("Amount in dollars")).toBeFocused();
+  await page.getByLabel("Amount in dollars").focus();
   await expect(page.getByLabel("Amount in dollars")).toHaveCSS("outline-style", "none");
 });
 
@@ -385,17 +388,16 @@ test("buy, see it in positions, sell it back", async ({ page }) => {
 });
 
 test("a chip group is one Tab stop and arrow keys pick within it", async ({ page }) => {
-  const group = page.getByRole("radiogroup", { name: "You pay" });
-  await group.getByRole("radio", { name: "$25", exact: true }).focus();
+  const group = page.getByRole("radiogroup", { name: "Direction" });
+  await group.getByRole("radio", { name: /^Up/ }).focus();
   await page.keyboard.press("ArrowRight");
-  const fifty = group.getByRole("radio", { name: "$50", exact: true });
-  await expect(fifty).toBeFocused();
-  await expect(fifty).toHaveAttribute("aria-checked", "true");
-  await expect.poll(() => money(maxLoss(page))).toBe(50);
+  const down = group.getByRole("radio", { name: /^Down/ });
+  await expect(down).toBeFocused();
+  await expect(down).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Tab");
   await expect(group.locator(":focus")).toHaveCount(0);
   await page.keyboard.press("Shift+Tab");
-  await expect(fifty).toBeFocused();
+  await expect(down).toBeFocused();
 });
 
 test("a pay link fills the amount field with the same budget, or falls back to $25", async ({ page }) => {
@@ -414,18 +416,21 @@ test("a pay link fills the amount field with the same budget, or falls back to $
   for (const pay of ["12.345", "0.001", "0.5"]) {
     await page.goto(`/app?pay=${pay}`);
     await settle(handleOf(page));
-    await expect(page.getByRole("radio", { name: "$25", exact: true })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByLabel("Amount in dollars")).toHaveValue("25");
     await expect.poll(() => money(maxLoss(page))).toBe(25);
   }
 });
 
 test("arrow keys move from the focused chip, and Direction picks the same way", async ({ page }) => {
-  const pay = page.getByRole("radiogroup", { name: "You pay" });
-  await pay.getByRole("radio", { name: "$10", exact: true }).focus();
+  const prices = page.getByRole("radiogroup", { name: "Suggested prices to beat" }).getByRole("radio");
+  const count = await prices.count();
+  expect(count).toBeGreaterThanOrEqual(3);
+  const checked = await prices.evaluateAll((radios) => radios.findIndex((radio) => radio.getAttribute("aria-checked") === "true"));
+  await prices.nth((checked + 1) % count).focus();
   await page.keyboard.press("ArrowRight");
-  const twentyFive = pay.getByRole("radio", { name: "$25", exact: true });
-  await expect(twentyFive).toBeFocused();
-  await expect(twentyFive).toHaveAttribute("aria-checked", "true");
+  const next = prices.nth((checked + 2) % count);
+  await expect(next).toBeFocused();
+  await expect(next).toHaveAttribute("aria-checked", "true");
 
   const direction = page.getByRole("radiogroup", { name: "Direction" });
   await direction.getByRole("radio", { name: /^Up/ }).focus();
