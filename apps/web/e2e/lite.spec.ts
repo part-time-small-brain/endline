@@ -95,9 +95,7 @@ test("every sentence edit updates the ticket without exposing trading jargon", a
   await changedPayout();
 
   const amounts = await openPopover(page, "Trade amount");
-  const fifty = amounts.getByRole("radio", { name: "$50", exact: true });
-  await fifty.click();
-  await expect(fifty).toHaveAttribute("aria-checked", "true");
+  await amounts.getByLabel("Amount in dollars").fill("50");
   await expect(page.getByRole("button", { name: "Trade amount", exact: true })).toHaveText("$50");
   await expect(page.getByRole("button", { name: "Buy Down · $50", exact: true })).toBeEnabled();
   await changedPayout();
@@ -115,20 +113,20 @@ test("mode switches preserve selection and budget, and Lite remains editable aft
   await (await openPopover(page, "Trade direction")).getByRole("radio", { name: /^Down/ }).click();
   await (await openPopover(page, "End date")).getByRole("radio").last().click();
   await (await openPopover(page, "Price to beat")).getByRole("radio").first().click();
-  await (await openPopover(page, "Trade amount")).getByRole("radio", { name: "$50", exact: true }).click();
+  await (await openPopover(page, "Trade amount")).getByLabel("Amount in dollars").fill("50");
   await page.keyboard.press("Escape");
   const before = await selection(page);
 
   await page.getByRole("button", { name: "Pro", exact: true }).click();
   await expect(page.getByRole("radio", { name: /^Down/ })).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("radio", { name: "$50", exact: true })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByLabel("Amount in dollars")).toHaveValue("50");
   expect(Number(await page.getByRole("slider", { name: "Price to beat" }).getAttribute("aria-valuenow"))).toBe(dollars(before[CHIP_LABELS.indexOf("Price to beat")] ?? "")[0]);
   await expect(page.getByRole("button", { name: "Buy Down · $50", exact: true })).toBeEnabled();
 
   await page.getByRole("button", { name: "Lite", exact: true }).click();
   expect(await selection(page)).toEqual(before);
   const oldPayout = await money(page.getByLabel("Maximum payout"));
-  await (await openPopover(page, "Trade amount")).getByRole("radio", { name: "$100", exact: true }).click();
+  await (await openPopover(page, "Trade amount")).getByLabel("Amount in dollars").fill("100");
   await expect(page.getByRole("button", { name: "Trade amount", exact: true })).toHaveText("$100");
   await expect(page.getByRole("button", { name: "Buy Down · $100", exact: true })).toBeEnabled();
   await expect.poll(() => money(page.getByLabel("Maximum payout"))).toBeGreaterThan(oldPayout * 1.9);
@@ -137,10 +135,9 @@ test("mode switches preserve selection and budget, and Lite remains editable aft
   await expect(page.getByRole("button", { name: "Buy Up · $100", exact: true })).toBeEnabled();
 });
 
-test("invalid Other budgets clear payout and cannot buy a stale amount", async ({ page }) => {
+test("invalid budgets clear payout and cannot buy a stale amount", async ({ page }) => {
   await ready(page);
   const amounts = await openPopover(page, "Trade amount");
-  await amounts.getByRole("radio", { name: "Other", exact: true }).click();
   const input = page.getByRole("textbox", { name: "Amount in dollars" });
   const buy = page.getByRole("button", { name: /^(Buy Up|Enter a valid amount)/ });
   const invalid = async () => {
@@ -154,7 +151,8 @@ test("invalid Other budgets clear payout and cannot buy a stale amount", async (
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await fitsHorizontally(page, amounts);
   };
-  await expect(input).toHaveValue("");
+  await expect(input).toHaveValue("25");
+  await input.fill("");
   await invalid();
   for (const text of ["0", "0.99", "-5", "abc", "1e5", "12.345", "0.001", ""]) {
     await input.fill("99");
@@ -187,6 +185,17 @@ test("invalid Other budgets clear payout and cannot buy a stale amount", async (
   await expect(trigger).toBeFocused();
   await expect(trigger).toHaveText("$12.50");
   await expect(buy).toHaveText("Buy Up · $12.50");
+});
+
+test("an invalid amount stays flagged after a mode switch", async ({ page }) => {
+  await ready(page);
+  await page.getByRole("button", { name: "Pro", exact: true }).click();
+  await page.getByLabel("Amount in dollars").fill("abc");
+  await page.getByRole("button", { name: "Lite", exact: true }).click();
+  const amounts = await openPopover(page, "Trade amount");
+  await expect(amounts.getByLabel("Amount in dollars")).toHaveAttribute("aria-invalid", "true");
+  await expect(amounts.getByRole("alert")).toHaveText("Enter $1 or more, using whole cents.");
+  await expect(page.getByRole("button", { name: /^Enter a valid amount/ })).toBeDisabled();
 });
 
 test("Up and Down show full payout at the cap on the winning side", async ({ page }) => {
@@ -380,7 +389,6 @@ test("Lite keeps its action and editable values usable on narrow phones and tabl
   await (await openPopover(page, "End date")).getByRole("radio").last().click();
   await (await openPopover(page, "Trade direction")).getByRole("radio", { name: /^Down/ }).click();
   const amounts = await openPopover(page, "Trade amount");
-  await amounts.getByRole("radio", { name: "Other", exact: true }).click();
   await page.getByRole("textbox", { name: "Amount in dollars" }).fill("10000");
   await fitsHorizontally(page, amounts);
   await page.getByRole("button", { name: "Trade amount", exact: true }).click();
