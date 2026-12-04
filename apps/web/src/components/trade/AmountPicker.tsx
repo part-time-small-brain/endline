@@ -15,8 +15,9 @@ export function AmountPicker({ value, atMax, max, quoteDecimals, onChange }: Pro
   const hasMax = max !== undefined && max > 0n;
   const maxUsd = hasMax ? formatUsd(max, quoteDecimals, "up").replace(/\.00$/, "") : "";
   const [typed, setTyped] = useState<string>();
-  const showMax = hasMax && typed === undefined && (atMax || value >= max);
-  const text = showMax ? maxUsd.replace("$", "") : (typed ?? formatToken(value, quoteDecimals, 2));
+  const showMax = hasMax && value >= max;
+  const maxText = maxUsd.replace("$", "");
+  const text = showMax ? maxText : (typed ?? formatToken(value, quoteDecimals, 2));
   const invalid = !atMax && value < minTrade(quoteDecimals);
   const errorId = useId();
 
@@ -29,8 +30,10 @@ export function AmountPicker({ value, atMax, max, quoteDecimals, onChange }: Pro
           placeholder="Amount"
           value={text}
           onChange={(event) => {
-            setTyped(event.target.value);
-            onChange(parseBudget(event.target.value, quoteDecimals) ?? 0n);
+            const amount = parseBudget(event.target.value, quoteDecimals);
+            const capped = hasMax && amount !== null && amount >= max;
+            setTyped(capped ? undefined : event.target.value);
+            onChange(capped ? (parseBudget(maxText, quoteDecimals) ?? "max") : (amount ?? 0n));
           }}
           aria-label="Amount in dollars"
           aria-invalid={invalid || undefined}
@@ -41,10 +44,7 @@ export function AmountPicker({ value, atMax, max, quoteDecimals, onChange }: Pro
           <button
             type="button"
             aria-pressed={showMax}
-            onClick={() => {
-              setTyped(undefined);
-              onChange("max");
-            }}
+            onClick={() => onChange("max")}
             className={`h-9 shrink-0 rounded-lg px-3 text-sm font-semibold transition-transform duration-150 ease-out active:scale-[0.97] ${showMax ? "bg-ink text-on-ink" : "bg-well ring-1 ring-ink/20 ring-inset hover:bg-well-hover"}`}
           >
             Max<span className="sr-only"> {maxUsd}</span>

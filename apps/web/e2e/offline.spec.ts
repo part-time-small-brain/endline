@@ -454,6 +454,9 @@ test("Tap offers stakes up to what its own cells cost, not the pricier ones it d
   await expect(page.getByRole("button", { name: "Max $1.50", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Amount in dollars")).toHaveValue("1.50");
   await expect(page.getByText("Each tap gets a firm quote for up to $1.50.", { exact: false })).toBeVisible();
+  await page.getByLabel("Amount in dollars").fill("5");
+  await expect(page.getByLabel("Amount in dollars")).toHaveValue("1.50");
+  await expect(page.getByText("Each tap gets a firm quote for up to $1.50.", { exact: false })).toBeVisible();
 });
 
 test("without marks from a market maker nothing is offered", async ({ page }) => {
@@ -482,7 +485,7 @@ test("offers only marked strikes, sizes at the mark's ask and takes the chance f
   await expect(page.getByText("No prices right now")).toBeVisible();
 });
 
-test("a long shot sizes to what one trade may pay out, and Pro and Lite say why it costs less than the stake", async ({ page }) => {
+test("a long shot sizes to what one trade may pay out, and the amount can't go past it in Pro or Lite", async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { ethereum: object }).ethereum = {
       async request({ method }: { method: string }) {
@@ -521,14 +524,22 @@ test("a long shot sizes to what one trade may pay out, and Pro and Lite say why 
   ask = 40 * USD;
   await page.clock.fastForward(60_000);
   await expect.poll(() => money(term(page, "Max loss"))).toBe(40);
+  await input.fill("30");
+  await expect.poll(() => money(term(page, "Max loss"))).toBe(30);
   await input.fill("100");
+  await expect(input).toHaveValue("40");
+  await expect(page.getByRole("button", { name: "Max $40", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => money(term(page, "Max loss"))).toBe(40);
-  await expect(why).toBeVisible();
+  await expect(why).toHaveCount(0);
   await page.getByRole("button", { name: "Lite", exact: true }).click();
   await expect(page.getByRole("button", { name: "Trade amount", exact: true })).toHaveText("$40");
   await expect(page.getByLabel("Maximum payout", { exact: true })).toHaveText("$2,000");
-  await expect(why).toBeVisible();
-  await (await openPopover(page, "Trade amount")).getByLabel("Amount in dollars").fill("25");
+  const amount = (await openPopover(page, "Trade amount")).getByLabel("Amount in dollars");
+  await amount.fill("1000");
+  await expect(amount).toHaveValue("40");
+  await expect(page.getByRole("button", { name: "Trade amount", exact: true })).toHaveText("$40");
+  await amount.fill("25");
+  await expect(page.getByRole("button", { name: "Trade amount", exact: true })).toHaveText("$25");
   await expect(why).toHaveCount(0);
 });
 
@@ -562,7 +573,7 @@ test("when one trade can't reach the $25 default, the app opens on Max at what i
   await expect(page.getByRole("button", { name: "Max $7", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("the amount shows what a strike that can't reach it costs, and goes back once a strike can", async ({ page }) => {
+test("the amount shows what a strike that can't reach it costs, says why, and goes back once a strike can", async ({ page }) => {
   await live(page, () => [
     { series_id: "BTC-5NOV26-81000_83000-C", ask: String(400 * USD), vol: 0.4 },
     { series_id: "BTC-5NOV26-82000_84000-C", ask: String(7 * USD), vol: 0.4 },
@@ -582,12 +593,34 @@ test("the amount shows what a strike that can't reach it costs, and goes back on
   await expect.poll(() => money(term(page, "Max loss"))).toBe(25);
   await input.fill("100");
   await page.getByRole("button", { name: "Higher price to beat" }).click();
-  await expect(input).toHaveValue("100");
-  await expect(max).toHaveAttribute("aria-pressed", "false");
-  await expect.poll(() => money(term(page, "Max loss"))).toBe(7);
-  await max.click();
   await expect(input).toHaveValue("7");
   await expect(max).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => money(term(page, "Max loss"))).toBe(7);
+  const why = page.getByText("One trade pays out at most $2,000, so this costs $7.", { exact: true });
+  await expect(why).toBeVisible();
+  await page.getByRole("button", { name: "Lite", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Trade amount", exact: true })).toHaveText("$7");
+  await expect(why).toBeVisible();
+  await page.getByRole("button", { name: "Pro", exact: true }).click();
+  await page.getByRole("button", { name: "Lower price to beat" }).click();
+  await expect(input).toHaveValue("100");
+  await expect(max).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => money(term(page, "Max loss"))).toBe(100);
+  await page.getByRole("button", { name: "Higher price to beat" }).click();
+  await input.fill("50");
+  await expect(input).toHaveValue("7");
+  await expect(max).toHaveAttribute("aria-pressed", "true");
+  await expect(why).toHaveCount(0);
+  await page.getByRole("button", { name: "Lower price to beat" }).click();
+  await expect(input).toHaveValue("7");
+  await expect(max).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => money(term(page, "Max loss"))).toBe(7);
+  await input.fill("400");
+  await expect(input).toHaveValue("400");
+  await expect(max).toHaveAttribute("aria-pressed", "true");
+  await input.fill("399");
+  await expect(max).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => money(term(page, "Max loss"))).toBe(399);
 });
 
 test("a sell-back worth under $1, which no market maker buys, shows no price", async ({ page }) => {
@@ -619,7 +652,7 @@ test("a second listed asset brings the asset picker back in every mode, and a sw
     await input.fill("50");
     await assets.getByRole("radio", { name: /^SOL/ }).click();
     await expect(assets.getByRole("radio", { name: /^SOL/ })).toHaveAttribute("aria-checked", "true");
-    await expect(input).toHaveValue("50");
+    await expect(page.getByRole("button", { name: /^Max / })).toHaveAttribute("aria-pressed", "true");
     await expect(term(page, /^If SOL ends above /)).toBeVisible();
     await assets.getByRole("radio", { name: /^BTC/ }).click();
     await expect(input).toHaveValue("50");
