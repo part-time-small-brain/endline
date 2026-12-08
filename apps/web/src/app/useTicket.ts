@@ -5,7 +5,7 @@ import { parseBudget, toNumber, toUnits } from "../lib/money.ts";
 import { chance, nearestVol } from "../lib/odds.ts";
 import { presets } from "../lib/targets.ts";
 import { type Ticket, ticket } from "../lib/ticket.ts";
-import { useData } from "./data.tsx";
+import { type AppData, useData } from "./data.tsx";
 
 const EXPIRY_CHIPS = 4;
 const DEFAULT_BUDGET_USD = 25n;
@@ -17,8 +17,9 @@ export type BudgetChoice = bigint | "max" | undefined;
 const strikeOf = (s: ListedSeries) => BigInt(s.strike);
 const byStrike = (a: ListedSeries, b: ListedSeries) => (strikeOf(a) < strikeOf(b) ? -1 : 1);
 
-export function useTicket(nowSec: number) {
-  const data = useData();
+export function useTicket(nowSec: number, example?: AppData) {
+  const live = useData();
+  const data = example ?? live;
   const { quoteDecimals, balance } = data;
   const unit = 10n ** BigInt(quoteDecimals);
   const cutoff = data.timing?.write_cutoff_sec ?? 0;

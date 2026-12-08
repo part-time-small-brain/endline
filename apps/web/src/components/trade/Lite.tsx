@@ -19,6 +19,7 @@ interface Props {
   nowSec: number;
   action: ReactNode;
   stickyAction?: boolean;
+  example?: boolean;
 }
 
 const legend = "before:pointer-events-none before:absolute before:-top-[0.4375rem] before:left-2 before:bg-surface before:px-1 before:font-mono before:text-[0.625rem] before:leading-[0.875rem] before:font-medium before:tracking-[0.14em] before:uppercase";
@@ -34,7 +35,7 @@ function Meter({ chance, lit, className }: { chance: number; lit: string; classN
   );
 }
 
-export function Lite({ state, nowSec, action, stickyAction }: Props) {
+export function Lite({ state, nowSec, action, stickyAction, example }: Props) {
   const {
     data, quoteDecimals, unit, symbol, symbols, kind, expiry, budget, atMax, picked: asked, spend,
     setSymbol, setKind, setExpiry, setSeries, setBudget,
@@ -99,8 +100,8 @@ export function Lite({ state, nowSec, action, stickyAction }: Props) {
           <Brackets color="border-side" />
 
           <div className="flex items-center gap-2 font-mono text-[0.6875rem] tracking-[0.08em] text-ink-3 uppercase">
-            <span className="size-1.5 rounded-full bg-teal shadow-[0_0_8px_var(--teal)]" aria-hidden="true" />
-            <span>{symbol} now <span className="text-[0.8125rem] tracking-normal text-ink">{spotLabel}</span></span>
+            {!example && <span className="size-1.5 rounded-full bg-teal shadow-[0_0_8px_var(--teal)]" aria-hidden="true" />}
+            <span>{example ? `Example · ${symbol} at` : `${symbol} now`} <span className="text-[0.8125rem] tracking-normal text-ink">{spotLabel}</span></span>
           </div>
 
           <div aria-label="Trade sentence" className="mt-3 text-xl leading-[max(3.875rem,2em)] font-medium tracking-tight text-ink-2 min-[375px]:text-2xl md:text-[1.75rem] lg:text-[2rem]">

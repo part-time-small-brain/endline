@@ -10,6 +10,7 @@ import { Lite } from "../trade/Lite.tsx";
 import { HeroDots } from "./HeroDots.tsx";
 import { jump } from "./jump.ts";
 import { EASE_DRAWER, EASE_OUT } from "./motion.ts";
+import { useExampleData } from "./useDemoMarket.ts";
 
 const FACTS = [
   ["Final price", "Median of 7 exchanges"],
@@ -105,15 +106,29 @@ export function Hero({ nowSec }: { nowSec: number }) {
           {waiting ? (
             <div aria-busy="true" aria-label="Loading prices" className="h-[34rem] animate-pulse rounded-md border border-rule bg-surface" />
           ) : notice ? (
-            <p role="status" className="grid h-[34rem] place-items-center rounded-md border border-rule bg-surface px-6 text-center text-lg font-semibold">
-              {notice.title}
-            </p>
+            <ExampleTicket nowSec={nowSec} />
           ) : (
             <Lite state={state} nowSec={nowSec} action={action} />
           )}
         </Rise>
       </div>
     </section>
+  );
+}
+
+function ExampleTicket({ nowSec }: { nowSec: number }) {
+  const state = useTicket(nowSec, useExampleData(nowSec));
+  return (
+    <Lite
+      example
+      state={state}
+      nowSec={nowSec}
+      action={
+        <Button size="lg" disabled>
+          Markets are closed right now
+        </Button>
+      }
+    />
   );
 }
 
