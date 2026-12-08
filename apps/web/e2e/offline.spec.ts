@@ -417,7 +417,7 @@ test("with no relay the hero shows a working example ticket, marked as one, that
   await hero.getByRole("button", { name: "Price to beat", exact: true }).click();
   await expect(hero.getByText("Example $80,650", { exact: true })).toBeVisible();
   await expect(hero.getByText(/^Now \$/)).toHaveCount(0);
-  await expect(hero.getByRole("button", { name: "No live markets right now", exact: true })).toBeDisabled();
+  await expect(hero.getByText("No live markets right now")).toHaveCount(0);
   await expect(hero.getByRole("link", { name: /^Try / })).toHaveCount(0);
   await expect(page.locator('a[href*="series="]')).toHaveCount(0);
 });

@@ -118,18 +118,7 @@ export function Hero({ nowSec }: { nowSec: number }) {
 
 function ExampleTicket({ nowSec }: { nowSec: number }) {
   const state = useTicket(nowSec, useExampleData(nowSec));
-  return (
-    <Lite
-      example
-      state={state}
-      nowSec={nowSec}
-      action={
-        <Button size="lg" disabled>
-          No live markets right now
-        </Button>
-      }
-    />
-  );
+  return <Lite example state={state} nowSec={nowSec} />;
 }
 
 function Word({ index, children }: { index: number; children: ReactNode }) {
