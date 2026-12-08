@@ -17,7 +17,7 @@ import { ASSET_ICONS } from "./AssetPicker.tsx";
 interface Props {
   state: ReturnType<typeof useTicket>;
   nowSec: number;
-  action: ReactNode;
+  action?: ReactNode;
   stickyAction?: boolean;
   example?: boolean;
 }
@@ -285,7 +285,7 @@ export function Lite({ state, nowSec, action, stickyAction, example }: Props) {
               Sell back now <strong className="text-[0.8125rem] font-medium tracking-normal text-ink">{valid && current.cashOut >= minTrade(quoteDecimals) ? formatUsd(current.cashOut, quoteDecimals) : "—"}</strong>
             </span>
           </div>
-          <div className="mt-3 w-full *:w-full">{action}</div>
+          {action && <div className="mt-3 w-full *:w-full">{action}</div>}
         </div>
       </section>
     </div>
