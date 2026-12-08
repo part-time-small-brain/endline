@@ -64,8 +64,8 @@ export function Lite({ state, nowSec, action, stickyAction, example }: Props) {
   const onTop = (s: (typeof strikes)[number]) => spot === undefined || BigInt(s.strike) >= spot;
   const nowLine = (
     <div aria-hidden="true" className="flex h-6 items-center gap-2 px-3 font-mono text-[0.625rem] font-medium tracking-[0.12em] text-teal uppercase">
-      <span className="size-1.5 rounded-full bg-teal shadow-[0_0_8px_var(--teal)]" />
-      Now {spotLabel}
+      {!example && <span className="size-1.5 rounded-full bg-teal shadow-[0_0_8px_var(--teal)]" />}
+      {example ? "Example" : "Now"} {spotLabel}
       <span className="flex-1 border-t border-dashed border-teal/60" />
     </div>
   );

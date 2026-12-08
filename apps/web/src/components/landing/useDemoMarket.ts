@@ -49,7 +49,7 @@ function exampleWorld(nowSec: number) {
 
 export function useExampleData(nowSec: number): AppData {
   const live = useData();
-  const [{ listed, spot, marks }] = useState(() => exampleWorld(nowSec));
+  const { listed, spot, marks } = exampleWorld(nowSec);
   return {
     ...live,
     quoteDecimals: QUOTE_DECIMALS,

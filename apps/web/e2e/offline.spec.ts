@@ -414,7 +414,10 @@ test("with no relay the hero shows a working example ticket, marked as one, that
   await hero.getByRole("button", { name: "Trade direction", exact: true }).click();
   await hero.getByRole("radio", { name: /^Down/ }).click();
   await expect(hero.getByText(/^BTC ends below \$/)).toBeVisible();
-  await expect(hero.getByRole("button", { name: "Markets are closed right now", exact: true })).toBeDisabled();
+  await hero.getByRole("button", { name: "Price to beat", exact: true }).click();
+  await expect(hero.getByText("Example $80,650", { exact: true })).toBeVisible();
+  await expect(hero.getByText(/^Now \$/)).toHaveCount(0);
+  await expect(hero.getByRole("button", { name: "No live markets right now", exact: true })).toBeDisabled();
   await expect(hero.getByRole("link", { name: /^Try / })).toHaveCount(0);
   await expect(page.locator('a[href*="series="]')).toHaveCount(0);
 });
@@ -422,7 +425,7 @@ test("with no relay the hero shows a working example ticket, marked as one, that
 test("the hero swaps its example for the live ticket once markets open", async ({ page }) => {
   let marketsOpen = false;
   await live(page, () => listed.map((s) => ({ series_id: s.id, ask: String(400 * USD), bid: String(380 * USD), vol: 0.4 })));
-  await page.route("**/series", (route) => (marketsOpen ? route.fallback() : route.fulfill({ json: { error: "down" } })));
+  await page.route("**/series", (route) => (marketsOpen ? route.fallback() : route.fulfill({ json: { quote_asset: testnet.quote_asset, quote_decimals: 6, series: [] } })));
   await page.goto("/");
   const hero = landingHero(page);
   await expect(hero.getByText(/^Example · /)).toBeVisible();

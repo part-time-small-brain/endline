@@ -125,7 +125,7 @@ function ExampleTicket({ nowSec }: { nowSec: number }) {
       nowSec={nowSec}
       action={
         <Button size="lg" disabled>
-          Markets are closed right now
+          No live markets right now
         </Button>
       }
     />
